@@ -23,8 +23,14 @@ MATCHES_PER_SEASON = 306  # 18 teams x 17 x 2
 
 
 def get_engine():
-    """Create the SQLAlchemy engine from DATABASE_URL in .env."""
+    """Create the SQLAlchemy engine from DATABASE_URL (.env locally, Secrets on Streamlit Cloud)."""
     url = os.getenv("DATABASE_URL")
+    if not url:
+        try:
+            import streamlit as st
+            url = st.secrets["DATABASE_URL"]
+        except Exception:  # no Streamlit secrets available (for example on a laptop)
+            url = None
     if not url:
         raise RuntimeError(
             "DATABASE_URL is missing. Copy .env.example to .env and fill it in."
