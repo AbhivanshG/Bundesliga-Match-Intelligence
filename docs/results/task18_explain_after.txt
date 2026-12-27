@@ -1,0 +1,53 @@
+Limit  (cost=484.72..484.74 rows=10 width=48) (actual time=1.879..1.885 rows=10.00 loops=1)
+  Buffers: shared hit=152
+  ->  Sort  (cost=484.72..484.96 rows=98 width=48) (actual time=1.878..1.883 rows=10.00 loops=1)
+        Sort Key: form.match_date DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=152
+        ->  Subquery Scan on form  (cost=479.19..482.60 rows=98 width=48) (actual time=1.027..1.696 rows=544.00 loops=1)
+              Buffers: shared hit=152
+              ->  WindowAgg  (cost=479.19..481.62 rows=98 width=64) (actual time=1.026..1.625 rows=544.00 loops=1)
+                    Window: w1 AS (ORDER BY "*SELECT* 1".kickoff_utc, "*SELECT* 1".match_id ROWS BETWEEN '4'::bigint PRECEDING AND CURRENT ROW)
+                    Storage: Memory  Maximum Storage: 17kB
+                    Buffers: shared hit=152
+                    InitPlan 1
+                      ->  Seq Scan on dim_team  (cost=0.00..4.69 rows=1 width=4) (actual time=0.018..0.019 rows=1.00 loops=1)
+                            Filter: ((team_name)::text = 'FC Bayern München'::text)
+                            Rows Removed by Filter: 54
+                            Buffers: shared hit=4
+                    ->  Sort  (cost=474.48..474.73 rows=98 width=44) (actual time=1.011..1.047 rows=544.00 loops=1)
+                          Sort Key: "*SELECT* 1".kickoff_utc, "*SELECT* 1".match_id
+                          Sort Method: quicksort  Memory: 58kB
+                          Buffers: shared hit=152
+                          ->  Hash Join  (cost=10.90..471.24 rows=98 width=44) (actual time=0.146..0.792 rows=544.00 loops=1)
+                                Hash Cond: ("*SELECT* 1".opponent_id = o.team_id)
+                                Buffers: shared hit=152
+                                ->  Append  (cost=5.66..465.05 rows=356 width=32) (actual time=0.082..0.577 rows=544.00 loops=1)
+                                      Buffers: shared hit=148
+                                      ->  Subquery Scan on "*SELECT* 1"  (cost=5.66..231.63 rows=178 width=32) (actual time=0.081..0.284 rows=272.00 loops=1)
+                                            Buffers: shared hit=75
+                                            ->  Bitmap Heap Scan on fact_match  (cost=5.66..229.85 rows=178 width=37) (actual time=0.081..0.244 rows=272.00 loops=1)
+                                                  Recheck Cond: ((home_team_id = (InitPlan 1).col1) AND is_finished)
+                                                  Heap Blocks: exact=68
+                                                  Buffers: shared hit=75
+                                                  ->  Bitmap Index Scan on idx_fact_match_home_team_kickoff  (cost=0.00..5.62 rows=178 width=0) (actual time=0.057..0.057 rows=272.00 loops=1)
+                                                        Index Cond: (home_team_id = (InitPlan 1).col1)
+                                                        Index Searches: 1
+                                                        Buffers: shared hit=7
+                                      ->  Subquery Scan on "*SELECT* 2"  (cost=5.66..231.63 rows=178 width=32) (actual time=0.051..0.236 rows=272.00 loops=1)
+                                            Buffers: shared hit=73
+                                            ->  Bitmap Heap Scan on fact_match fact_match_1  (cost=5.66..229.85 rows=178 width=37) (actual time=0.051..0.199 rows=272.00 loops=1)
+                                                  Recheck Cond: ((away_team_id = (InitPlan 1).col1) AND is_finished)
+                                                  Heap Blocks: exact=70
+                                                  Buffers: shared hit=73
+                                                  ->  Bitmap Index Scan on idx_fact_match_away_team_kickoff  (cost=0.00..5.62 rows=178 width=0) (actual time=0.027..0.027 rows=272.00 loops=1)
+                                                        Index Cond: (away_team_id = (InitPlan 1).col1)
+                                                        Index Searches: 1
+                                                        Buffers: shared hit=3
+                                ->  Hash  (cost=4.55..4.55 rows=55 width=20) (actual time=0.051..0.052 rows=55.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                      Buffers: shared hit=4
+                                      ->  Seq Scan on dim_team o  (cost=0.00..4.55 rows=55 width=20) (actual time=0.023..0.034 rows=55.00 loops=1)
+                                            Buffers: shared hit=4
+Planning Time: 0.542 ms
+Execution Time: 2.093 ms
